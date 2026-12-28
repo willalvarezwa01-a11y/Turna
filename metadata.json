@@ -1,0 +1,6 @@
+{
+  "name": "Turna",
+  "description": "Plataforma multi-negocio de citas para barberías, estéticas y estudios de uñas con mensajes de WhatsApp listos para enviar en un clic, bases independientes por negocio, panel personalizable y gestión de licencias y suscripciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

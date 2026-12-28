@@ -1,0 +1,99 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Turna Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (required by Capacitor 9)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java 21 (required by Capacitor Android 9)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37" || {
+            echo "platforms;android-37 not available directly, installing latest stable platform..."
+            sdkmanager --update || true
+            sdkmanager "platforms;android-37" || sdkmanager "platforms;android-36"
+          }
+
+      - name: Install npm dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Typecheck web app
+        run: npm run lint
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Generate and sync Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Align compileSdk if SDK 37 is unavailable
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ] && [ -d "$ANDROID_HOME/platforms/android-36" ]; then
+            echo "Falling back compileSdkVersion/targetSdkVersion to 36"
+            sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/g; s/targetSdkVersion = 37/targetSdkVersion = 36/g' android/variables.gradle
+          fi
+
+      - name: Apply Turna launcher icons (best effort)
+        run: |
+          if command -v convert >/dev/null 2>&1 && [ -f "public/pwa-512x512.png" ]; then
+            for entry in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+              dir="android/app/src/main/res/${entry%%:*}"
+              size="${entry##*:}"
+              mkdir -p "$dir"
+              convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
+              convert public/pwa-maskable-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_foreground.png"
+              convert public/pwa-maskable-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+            done
+          else
+            echo "ImageMagick not found; keeping default launcher icons."
+          fi
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare Turna APK artifact
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Turna.apk
+
+      - name: Upload Turna APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turna-APK
+          path: Turna.apk
+          if-no-files-found: error
+          retention-days: 30

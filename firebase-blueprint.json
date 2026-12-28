@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated platform user profile (private PII restricted to owner or super admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["client", "owner", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Super admin registry for license and subscription platform control.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Plan": {
+      "title": "Plan",
+      "description": "SaaS subscription tier with pricing and tenant capacity limits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "audience": { "type": "string", "maxLength": 140 },
+        "monthlyPrice": { "type": "number" },
+        "currency": { "type": "string", "enum": ["MXN", "USD"] },
+        "maxStaff": { "type": "number" },
+        "maxMonthlyAppointments": { "type": "number" },
+        "maxMonthlyReminders": { "type": "number" },
+        "customDomainEnabled": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "audience", "monthlyPrice", "currency", "maxStaff", "maxMonthlyAppointments", "maxMonthlyReminders", "customDomainEnabled", "active", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Public business profile, database namespace metadata, schedule, and customizable branding.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "databaseNamespace": { "type": "string", "maxLength": 96, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["barberia", "unas", "estetica", "spa"] },
+        "city": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 180 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "welcomeMessage": { "type": "string", "maxLength": 360 },
+        "heroImageUrl": { "type": "string", "maxLength": 400 },
+        "accentColor": { "type": "string", "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "canvasTone": { "type": "string", "enum": ["alabaster", "stone", "pearl"] },
+        "openTime": { "type": "string", "maxLength": 5, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "closeTime": { "type": "string", "maxLength": 5, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "slotMinutes": { "type": "number" },
+        "whatsappBusinessLabel": { "type": "string", "maxLength": 100 },
+        "whatsappNumber": { "type": "string", "maxLength": 24, "pattern": "^$|^[+0-9\\- ()]{7,24}$" },
+        "whatsappPhoneNumberId": { "type": "string", "maxLength": 30, "pattern": "^$|^[0-9]{5,30}$" },
+        "whatsappReminderTemplate": { "type": "string", "maxLength": 500 },
+        "autoReminderHoursBefore": { "type": "number" },
+        "autoReminderEnabled": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "databaseNamespace", "ownerUid", "name", "category", "city", "address", "tagline", "welcomeMessage", "accentColor", "canvasTone", "openTime", "closeTime", "slotMinutes", "whatsappReminderTemplate", "autoReminderHoursBefore", "autoReminderEnabled", "isActive", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Bookable service belonging to an isolated tenant database.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "durationMin": { "type": "number" },
+        "price": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "name", "category", "durationMin", "price", "description", "active", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Barber, stylist, or nail specialist belonging to an isolated tenant database.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "maxLength": 80 },
+        "specialty": { "type": "string", "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 400 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "name", "role", "specialty", "active", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Private client appointment with owner approval lifecycle and 24h WhatsApp confirmation tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "clientUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 24, "pattern": "^[+0-9\\- ()]{7,24}$" },
+        "serviceId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serviceName": { "type": "string", "maxLength": 100 },
+        "staffId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffName": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "time": { "type": "string", "maxLength": 5, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "durationMin": { "type": "number" },
+        "price": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "completed", "cancelled"] },
+        "confirmationToken": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "whatsappReminderSent": { "type": "boolean" },
+        "whatsappReminderSentAt": { "type": "string", "maxLength": 40 },
+        "whatsappConfirmedByClient": { "type": "boolean" },
+        "whatsappConfirmedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "clientUid", "clientName", "clientPhone", "serviceId", "serviceName", "staffId", "staffName", "date", "time", "durationMin", "price", "notes", "status", "confirmationToken", "whatsappReminderSent", "whatsappConfirmedByClient", "createdAt", "updatedAt"]
+    },
+    "ReminderLog": {
+      "title": "ReminderLog",
+      "description": "Private audit entry of an automated or manual WhatsApp reminder dispatched 24h prior to an appointment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "appointmentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 24 },
+        "channel": { "type": "string", "enum": ["whatsapp_cloud", "whatsapp_link", "scheduled_auto"] },
+        "deliveryStatus": { "type": "string", "enum": ["sent", "queued", "confirmed", "failed"] },
+        "messagePreview": { "type": "string", "maxLength": 550 },
+        "sentAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "appointmentId", "clientName", "clientPhone", "channel", "deliveryStatus", "messagePreview", "sentAt"]
+    },
+    "ClientRecord": {
+      "title": "ClientRecord",
+      "description": "Private tenant-isolated client directory record (PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 24, "pattern": "^[+0-9\\- ()]{7,24}$" },
+        "totalVisits": { "type": "number" },
+        "lastVisitDate": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "name", "phone", "totalVisits", "lastVisitDate", "notes", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Business license and active subscription record controlled by super admin and integrated payments.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "tenantName": { "type": "string", "maxLength": 100 },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "planId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "trial", "past_due", "suspended"] },
+        "monthlyPrice": { "type": "number" },
+        "currency": { "type": "string", "enum": ["MXN", "USD"] },
+        "currentPeriodEnd": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "remindersUsedThisMonth": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "tenantName", "ownerUid", "ownerEmail", "planId", "status", "monthlyPrice", "currency", "currentPeriodEnd", "remindersUsedThisMonth", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Subscription payment ledger entry for license renewals and upgrades.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "tenantName": { "type": "string", "maxLength": 100 },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["MXN", "USD"] },
+        "method": { "type": "string", "enum": ["stripe_card", "spei_transfer", "sandbox_card"] },
+        "status": { "type": "string", "enum": ["paid", "pending", "failed", "refunded"] },
+        "reference": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "tenantName", "ownerUid", "planId", "amount", "currency", "method", "status", "reference", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account profiles."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Super admin access registry."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/Plan" },
+      "description": "Subscription plans available for businesses."
+    },
+    "/tenants/{tenantId}": {
+      "schema": { "$ref": "#/entities/Tenant" },
+      "description": "Independent tenant configuration and public branding."
+    },
+    "/tenants/{tenantId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Isolated service catalog per tenant."
+    },
+    "/tenants/{tenantId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Isolated specialists roster per tenant."
+    },
+    "/tenants/{tenantId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Isolated appointment records with approval and WhatsApp tracking per tenant."
+    },
+    "/tenants/{tenantId}/reminderLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ReminderLog" },
+      "description": "Isolated WhatsApp reminder dispatch audit log per tenant."
+    },
+    "/tenants/{tenantId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientRecord" },
+      "description": "Isolated client CRM directory per tenant."
+    },
+    "/subscriptions/{tenantId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "License and subscription state for each business."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Immutable payment ledger for subscriptions."
+    }
+  }
+}
