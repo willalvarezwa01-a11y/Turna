@@ -246,6 +246,49 @@ function broadcastTenantSyncEvent(tenantId: string, eventName: string, payload: 
 
 loadSyncStoreFromDisk();
 
+function readAppVersionManifest(): { version: string; apkUrl: string; notes: string; githubRepo: string } {
+  let version = '1.2.0';
+  let notes = '';
+  let apkUrl = (process.env.TURNA_APK_DOWNLOAD_URL || '').trim();
+  const githubRepo = (process.env.VITE_GITHUB_REPO || '').trim();
+
+  try {
+    const pkgPath = path.resolve(__dirname, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: unknown };
+      if (typeof pkg.version === 'string' && pkg.version.trim()) {
+        version = pkg.version.trim();
+      }
+    }
+  } catch {
+    // Keep fallback version
+  }
+
+  try {
+    const versionFile = path.resolve(__dirname, 'public', 'version.json');
+    if (fs.existsSync(versionFile)) {
+      const manifest = JSON.parse(fs.readFileSync(versionFile, 'utf8')) as {
+        version?: unknown;
+        apkUrl?: unknown;
+        notes?: unknown;
+      };
+      if (typeof manifest.version === 'string' && manifest.version.trim()) {
+        version = manifest.version.trim();
+      }
+      if (!apkUrl && typeof manifest.apkUrl === 'string' && manifest.apkUrl.trim()) {
+        apkUrl = manifest.apkUrl.trim();
+      }
+      if (typeof manifest.notes === 'string' && manifest.notes.trim()) {
+        notes = manifest.notes.trim();
+      }
+    }
+  } catch {
+    // Keep defaults
+  }
+
+  return { version, apkUrl, notes, githubRepo };
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -587,6 +630,19 @@ async function startServer() {
   });
 
   // ---- Cross-Device Web <-> APK Real-Time Sync Routes ----
+  app.get('/api/sync/app-version', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const manifest = readAppVersionManifest();
+    return res.json({
+      ok: true,
+      version: manifest.version,
+      apkUrl: manifest.apkUrl,
+      notes: manifest.notes,
+      githubRepo: manifest.githubRepo,
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
   app.get('/api/sync/tenants/:tenantId/stream', (req: Request, res: Response) => {
     const tenantId = String(req.params.tenantId || '').trim();
     if (!/^[a-z0-9-]{2,64}$/.test(tenantId)) {

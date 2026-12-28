@@ -5,6 +5,7 @@ import {
   BellOff,
   CheckCircle2,
   Clock,
+  Download,
   RefreshCw,
   Send,
   Smartphone,
@@ -12,6 +13,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useApp } from '../lib/store';
+import { useAppUpdater } from '../lib/appUpdater';
 import {
   getNotificationPermissionState,
   isNativeApp,
@@ -52,6 +54,9 @@ export const NotificationsSettingsPanel: React.FC = () => {
   const [directOpenEnabled, setDirectOpenEnabled] = useState<boolean>(
     () => getDirectAdminTenantId() === activeTenant.id,
   );
+  const updater = useAppUpdater(syncServerUrl);
+  const [repoDraft, setRepoDraft] = useState(updater.githubRepo);
+  const [applyingWebUpdate, setApplyingWebUpdate] = useState(false);
 
   useEffect(() => {
     void getNotificationPermissionState().then(setPermission);
@@ -60,6 +65,10 @@ export const NotificationsSettingsPanel: React.FC = () => {
   useEffect(() => {
     setUrlDraft(syncServerUrl);
   }, [syncServerUrl]);
+
+  useEffect(() => {
+    setRepoDraft(updater.githubRepo);
+  }, [updater.githubRepo]);
 
   useEffect(() => {
     setDirectOpenEnabled(getDirectAdminTenantId() === activeTenant.id);
@@ -136,6 +145,58 @@ export const NotificationsSettingsPanel: React.FC = () => {
       return 'Sincronizado';
     }
   }, [lastSyncAt]);
+
+  const lastUpdateCheckLabel = useMemo(() => {
+    if (!updater.lastCheckedAt) return 'Sin revisar aún';
+    try {
+      return new Date(updater.lastCheckedAt).toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return 'Revisado';
+    }
+  }, [updater.lastCheckedAt]);
+
+  const handleCheckUpdates = async () => {
+    const next = await updater.checkNow();
+    if (next.error) {
+      notify(next.error, 'error');
+      return;
+    }
+    if (next.webUpdateAvailable) {
+      notify('Hay una actualización lista. Pulsa "Actualizar ahora".');
+    } else if (next.apkUpdateAvailable) {
+      notify(`Nueva versión v${next.latestVersion} disponible para descargar e instalar.`);
+    } else {
+      notify(`Ya tienes la versión más reciente (v${next.currentVersion}).`, 'info');
+    }
+  };
+
+  const handleApplyWebUpdate = async () => {
+    setApplyingWebUpdate(true);
+    try {
+      await updater.applyWebUpdate();
+    } finally {
+      setApplyingWebUpdate(false);
+    }
+  };
+
+  const handleSaveGithubRepo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = updater.saveGithubRepo(repoDraft);
+    if (!result.ok) {
+      notify(result.error || 'Formato inválido.', 'error');
+      return;
+    }
+    setRepoDraft(result.normalized);
+    if (result.normalized) {
+      notify(`Repositorio ${result.normalized} guardado. Buscando versión...`, 'info');
+      void handleCheckUpdates();
+    } else {
+      notify('Repositorio de GitHub limpiado.', 'info');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -415,6 +476,122 @@ export const NotificationsSettingsPanel: React.FC = () => {
             ))}
           </div>
         )}
+      </section>
+
+      {/* In-App Updater Card (Chrome PWA + Android APK) */}
+      <section className="card-flat p-6" data-testid="app-updater-card">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-display text-lg font-bold text-[#141619]">
+                Actualización de la app
+              </h2>
+              <span className="font-mono-num rounded-md border border-[var(--tenant-border)] bg-[#f7f7f5] px-2 py-0.5 text-[11px] font-medium text-[#141619]">
+                v{updater.currentVersion} · {updater.isNative ? 'APK Android' : 'App web Chrome'}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-[#5c6066]">
+              {updater.isNative
+                ? 'Busca nuevas versiones de Turna y descarga el APK actualizado directo desde tu teléfono.'
+                : 'Comprueba si hay mejoras nuevas en Turna y recarga la app instalada en Chrome con un clic.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={updater.checking}
+            onClick={() => void handleCheckUpdates()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--tenant-border)] bg-white px-4 py-2 text-xs font-medium text-[#141619] hover:border-[#181a1d] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${updater.checking ? 'animate-spin' : ''}`} />
+            <span>{updater.checking ? 'Buscando...' : 'Buscar actualización'}</span>
+          </button>
+        </div>
+
+        {updater.webUpdateAvailable && (
+          <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#16a34a]/30 bg-[#f0fdf4] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[#141619]">
+                Nueva versión lista para instalar{updater.latestVersion ? ` (v${updater.latestVersion})` : ''}
+              </p>
+              <p className="mt-0.5 text-xs text-[#5c6066]">
+                {updater.notes || 'Aplica la actualización ahora sin perder tus citas ni configuración.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={applyingWebUpdate}
+              onClick={() => void handleApplyWebUpdate()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16a34a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#15803d] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${applyingWebUpdate ? 'animate-spin' : ''}`} />
+              <span>{applyingWebUpdate ? 'Actualizando...' : 'Actualizar ahora'}</span>
+            </button>
+          </div>
+        )}
+
+        {!updater.webUpdateAvailable && updater.apkUpdateAvailable && updater.apkDownloadUrl && (
+          <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#16a34a]/30 bg-[#f0fdf4] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[#141619]">
+                Nueva versión APK disponible (v{updater.latestVersion})
+              </p>
+              <p className="mt-0.5 text-xs text-[#5c6066]">
+                {updater.notes || 'Descarga el nuevo APK y ábrelo para actualizar Turna conservando tus datos.'}
+              </p>
+            </div>
+            <a
+              href={updater.apkDownloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16a34a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#15803d] whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Descargar e instalar APK</span>
+            </a>
+          </div>
+        )}
+
+        {!updater.webUpdateAvailable && !updater.apkUpdateAvailable && updater.error && (
+          <div className="mt-4 rounded-xl border border-[#d97706]/30 bg-[#fffbeb] p-3.5 text-xs text-[#92400e]">
+            {updater.error}
+          </div>
+        )}
+
+        {!updater.webUpdateAvailable && !updater.apkUpdateAvailable && !updater.error && (
+          <div className="mt-4 flex flex-col gap-1 rounded-xl border border-[var(--tenant-border)] bg-[#fafaf8] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#141619]">
+              <CheckCircle2 className="h-4 w-4 text-[#16a34a] shrink-0" />
+              <span>
+                Turna está actualizado en la versión v{updater.currentVersion}.
+              </span>
+            </div>
+            <span className="font-mono-num text-[11px] text-[#5c6066]">
+              Última revisión: {lastUpdateCheckLabel}
+            </span>
+          </div>
+        )}
+
+        <form onSubmit={handleSaveGithubRepo} className="mt-4 flex flex-col gap-2 border-t border-[var(--tenant-border)] pt-4 sm:flex-row sm:items-end">
+          <label className="flex-1 text-xs font-medium text-[#5c6066]">
+            Repositorio de GitHub para descargas APK (opcional)
+            <input
+              type="text"
+              value={repoDraft}
+              onChange={(e) => setRepoDraft(e.target.value)}
+              placeholder="tu-usuario/turna-app"
+              className="mt-1.5 w-full rounded-lg border border-[var(--tenant-border)] bg-white px-3 py-2 text-xs text-[#141619]"
+            />
+          </label>
+          <button
+            type="submit"
+            className="rounded-lg bg-[#181a1d] px-4 py-2 text-xs font-medium text-white hover:bg-[#2c3036] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Guardar repositorio
+          </button>
+        </form>
+        <p className="mt-2 text-[11px] text-[#5c6066]">
+          Cuando publiques una nueva versión en GitHub Releases con el archivo <span className="font-medium text-[#141619]">Turna.apk</span>, la app móvil te mostrará el botón de descarga directo aquí.
+        </p>
       </section>
     </div>
   );

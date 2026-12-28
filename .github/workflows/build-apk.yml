@@ -44,7 +44,20 @@ jobs:
           export PATH="$CMDLINE_BIN:$SDK_ROOT/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" || echo "Using Android SDK 36."
+          ANDROID_37_PKG="$(sdkmanager --list 2>/dev/null | grep -oE 'platforms;android-37[^[:space:]|]*' | sort -V | tail -n 1 || true)"
+          if [ -z "$ANDROID_37_PKG" ]; then
+            ANDROID_37_PKG="$(sdkmanager --list --channel=1 2>/dev/null | grep -oE 'platforms;android-37[^[:space:]|]*' | sort -V | tail -n 1 || true)"
+          fi
+          if [ -n "$ANDROID_37_PKG" ]; then
+            echo "Installing $ANDROID_37_PKG"
+            sdkmanager --channel=1 "$ANDROID_37_PKG" || sdkmanager "$ANDROID_37_PKG" || true
+          else
+            sdkmanager "platforms;android-37" || sdkmanager --channel=1 "platforms;android-37" || true
+          fi
+          BUILD_TOOLS_37_PKG="$(sdkmanager --list 2>/dev/null | grep -oE 'build-tools;37\.[^[:space:]|]*' | sort -V | tail -n 1 || true)"
+          if [ -n "$BUILD_TOOLS_37_PKG" ]; then
+            sdkmanager "$BUILD_TOOLS_37_PKG" || true
+          fi
 
       - name: Install npm dependencies
         run: npm install --legacy-peer-deps
@@ -64,9 +77,23 @@ jobs:
 
       - name: Align compileSdk and Gradle JVM heap
         run: |
-          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ] && [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
-            echo "Falling back compileSdkVersion/targetSdkVersion to 36"
+          ANDROID_37_JAR="$(ls "$ANDROID_HOME"/platforms/android-37*/android.jar 2>/dev/null | head -n 1 || true)"
+          if [ -n "$ANDROID_37_JAR" ]; then
+            echo "Found Android 37 SDK at $ANDROID_37_JAR"
+          elif [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
+            echo "Android 37 SDK unavailable; configuring clean Android 36 compatibility fallback"
             sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/g; s/targetSdkVersion = 37/targetSdkVersion = 36/g' android/variables.gradle
+            sed -i "s/androidxCoreVersion = '[^']*'/androidxCoreVersion = '1.15.0'/g; s/androidxActivityVersion = '[^']*'/androidxActivityVersion = '1.10.1'/g; s/androidxAppCompatVersion = '[^']*'/androidxAppCompatVersion = '1.7.0'/g; s/androidxFragmentVersion = '[^']*'/androidxFragmentVersion = '1.8.6'/g; s/androidxWebkitVersion = '[^']*'/androidxWebkitVersion = '1.12.1'/g" android/variables.gradle
+            cat << 'EOF' >> android/build.gradle
+
+          subprojects {
+              configurations.all {
+                  resolutionStrategy {
+                      force 'androidx.core:core:1.15.0', 'androidx.core:core-ktx:1.15.0'
+                  }
+              }
+          }
+          EOF
           fi
           if [ -f "android/gradle.properties" ]; then
             sed -i 's/-Xmx[0-9]*m/-Xmx3072m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' android/gradle.properties

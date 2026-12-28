@@ -16,6 +16,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  RefreshCw,
   Scissors,
   Search,
   Trash2,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { PRESET_HERO_IMAGES } from '../data/seedData';
 import { useApp } from '../lib/store';
+import { useAppUpdater } from '../lib/appUpdater';
 import { PWAInstallButton } from './PWAInstallButton';
 import type {
   AppointmentStatus,
@@ -106,11 +108,39 @@ export function BusinessAdminView({ onNavigate, onOpenConfirmToken }: Props) {
     addClient,
     updateClientNote,
     deleteClient,
+    syncServerUrl,
     notify,
   } = useApp();
 
   const [tab, setTab] = useState<AdminTab>('resumen');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const appUpdater = useAppUpdater(syncServerUrl);
+  const hasAppUpdate = appUpdater.webUpdateAvailable || appUpdater.apkUpdateAvailable;
+
+  const handleSidebarUpdateClick = async () => {
+    if (appUpdater.webUpdateAvailable) {
+      await appUpdater.applyWebUpdate();
+      return;
+    }
+    if (appUpdater.apkUpdateAvailable) {
+      setTab('notificaciones');
+      notify(`Versión v${appUpdater.latestVersion} lista para descargar en Notificaciones.`);
+      return;
+    }
+    const next = await appUpdater.checkNow();
+    if (next.error) {
+      notify(next.error, 'error');
+      return;
+    }
+    if (next.webUpdateAvailable) {
+      notify('Actualización lista. Vuelve a pulsar "Actualizar app" para aplicarla.');
+    } else if (next.apkUpdateAvailable) {
+      setTab('notificaciones');
+      notify(`Nueva versión v${next.latestVersion} disponible en Notificaciones.`);
+    } else {
+      notify(`Tu app está al día (v${next.currentVersion}).`, 'info');
+    }
+  };
   const tenantUrls = buildTenantUrls(
     typeof window !== 'undefined' ? window.location.origin : '',
     activeTenant.id,
@@ -489,6 +519,11 @@ export function BusinessAdminView({ onNavigate, onOpenConfirmToken }: Props) {
                       {pendingWaQueue.length}
                     </span>
                   )}
+                  {item.id === 'notificaciones' && hasAppUpdate && (
+                    <span className="ml-auto text-[11px] font-semibold text-[#16a34a]">
+                      Nueva
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -512,6 +547,25 @@ export function BusinessAdminView({ onNavigate, onOpenConfirmToken }: Props) {
               <ExternalLink className="h-3.5 w-3.5 text-[#5c6066]" />
             </button>
             <PWAInstallButton variant="outline" className="w-full" />
+            <button
+              type="button"
+              disabled={appUpdater.checking}
+              onClick={() => void handleSidebarUpdateClick()}
+              className="flex items-center justify-between rounded-lg border border-[var(--tenant-border)] bg-white px-3 py-2 text-xs font-medium text-[#141619] hover:border-[#b9b9b2] cursor-pointer disabled:opacity-60"
+            >
+              <span>
+                {appUpdater.checking
+                  ? 'Buscando...'
+                  : appUpdater.webUpdateAvailable
+                    ? 'Aplicar actualización'
+                    : 'Actualizar app'}
+              </span>
+              {hasAppUpdate ? (
+                <span className="text-[11px] font-semibold text-[#16a34a]">Nueva</span>
+              ) : (
+                <RefreshCw className={`h-3.5 w-3.5 text-[#5c6066] ${appUpdater.checking ? 'animate-spin' : ''}`} />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => copyUniqueUrl('admin', tenantUrls.adminUrl)}

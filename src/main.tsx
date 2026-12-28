@@ -3,9 +3,20 @@ import {Capacitor} from '@capacitor/core';
 import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
+import {markWebUpdateAvailable, setSwRegistration, setWebUpdateController} from './lib/appUpdater';
 
 if (!Capacitor.isNativePlatform()) {
-  registerSW({immediate: true});
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      markWebUpdateAvailable();
+    },
+    onRegisteredSW(_swUrl, registration) {
+      setSwRegistration(registration);
+    },
+  });
+  setWebUpdateController(updateSW);
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+
