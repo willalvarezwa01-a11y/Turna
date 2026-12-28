@@ -43,11 +43,8 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           export PATH="$CMDLINE_BIN:$SDK_ROOT/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-37" || {
-            echo "platforms;android-37 not available, installing platforms;android-36..."
-            sdkmanager "platforms;android-36"
-          }
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" || echo "Using Android SDK 36."
 
       - name: Install npm dependencies
         run: npm install --legacy-peer-deps
@@ -65,11 +62,14 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Align compileSdk if SDK 37 is unavailable
+      - name: Align compileSdk and Gradle JVM heap
         run: |
-          if [ ! -d "$ANDROID_HOME/platforms/android-37" ] && [ -d "$ANDROID_HOME/platforms/android-36" ]; then
+          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ] && [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
             echo "Falling back compileSdkVersion/targetSdkVersion to 36"
             sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/g; s/targetSdkVersion = 37/targetSdkVersion = 36/g' android/variables.gradle
+          fi
+          if [ -f "android/gradle.properties" ]; then
+            sed -i 's/-Xmx[0-9]*m/-Xmx3072m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8/' android/gradle.properties
           fi
 
       - name: Apply Turna launcher icons (best effort)
@@ -79,9 +79,9 @@ jobs:
               dir="android/app/src/main/res/${entry%%:*}"
               size="${entry##*:}"
               mkdir -p "$dir"
-              convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
-              convert public/pwa-maskable-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_foreground.png"
-              convert public/pwa-maskable-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+              convert public/pwa-512x512.png -strip -resize "${size}x${size}" "PNG32:$dir/ic_launcher.png"
+              convert public/pwa-maskable-512x512.png -strip -resize "${size}x${size}" "PNG32:$dir/ic_launcher_foreground.png"
+              convert public/pwa-maskable-512x512.png -strip -resize "${size}x${size}" "PNG32:$dir/ic_launcher_round.png"
             done
           else
             echo "ImageMagick not found; keeping default launcher icons."
@@ -92,7 +92,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain
 
       - name: Prepare Turna APK artifact
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Turna.apk

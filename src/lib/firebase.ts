@@ -9,7 +9,7 @@ import {
 import {
   doc,
   getDocFromServer,
-  getFirestore,
+  initializeFirestore,
   setDoc,
   serverTimestamp,
   type Firestore,
@@ -48,7 +48,14 @@ let authInstance: Auth | null = null;
 
 try {
   app = initializeApp(firebaseConfig);
-  dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  dbInstance = initializeFirestore(
+    app,
+    {
+      experimentalForceLongPolling: true,
+      ignoreUndefinedProperties: true,
+    },
+    firebaseConfig.firestoreDatabaseId,
+  );
   authInstance = getAuth(app);
 } catch (err) {
   console.error('Firebase initialization warning:', err);
@@ -59,12 +66,15 @@ export const auth = authInstance;
 
 export async function testConnection(): Promise<boolean> {
   if (!db) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      console.warn('Firestore unreachable right now; continuing in offline/sync mode.');
     }
     return false;
   }
