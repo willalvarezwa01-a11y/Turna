@@ -6,6 +6,22 @@ interface PromoKitViewProps {
 
 const PROMO_IMAGES = [
   {
+    id: 'banner-logo-16-9',
+    title: 'Banner oficial con logo Turna (16:9)',
+    usage: 'Banner promocional con el logotipo de Turna y frase en español para portada, anuncios o Facebook.',
+    src: '/src/assets/images/turna_banner_logo_1798481520052.jpg',
+    filename: 'turna-banner-oficial-16x9.jpg',
+    aspectClass: 'aspect-video',
+  },
+  {
+    id: 'logo-oficial-1-1',
+    title: 'Logotipo oficial de Turna (1:1)',
+    usage: 'Ícono oficial de Turna listo para foto de perfil, WhatsApp Business, redes o presentaciones.',
+    src: '/src/assets/images/turna_logo_oficial_1798481519556.jpg',
+    filename: 'turna-logo-oficial-1x1.jpg',
+    aspectClass: 'aspect-square max-h-[380px] mx-auto',
+  },
+  {
     id: 'hero-16-9',
     title: 'Portada panorámica (16:9)',
     usage: 'Ideal para encabezados web, presentaciones o anuncios de Facebook.',
