@@ -188,4 +188,4 @@ export interface PlatformDataState {
   payments: Payment[];
 }
 
-export type AppViewMode = 'hub' | 'client' | 'business_admin' | 'super_admin' | 'confirm';
+export type AppViewMode = 'hub' | 'client' | 'business_admin' | 'super_admin' | 'confirm' | 'promo';

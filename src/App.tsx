@@ -7,6 +7,7 @@ import { PublicBookingView } from './components/PublicBookingView';
 import { BusinessAdminView } from './components/BusinessAdminView';
 import { SuperAdminView } from './components/SuperAdminView';
 import { ClientConfirmView } from './components/ClientConfirmView';
+import { PromoKitView } from './components/PromoKitView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastStack } from './components/Toast';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -90,7 +91,7 @@ function WorkspaceShell() {
   // Apply dynamic per-tenant branding theme variables cleanly to document root
   useEffect(() => {
     const root = document.documentElement;
-    if (mode === 'hub' || mode === 'super_admin') {
+    if (mode === 'hub' || mode === 'super_admin' || mode === 'promo') {
       root.style.setProperty('--tenant-accent', '#181a1d');
       root.style.setProperty('--tenant-accent-hover', '#2c3036');
       root.style.setProperty('--tenant-accent-soft', '#eeeeea');
@@ -123,6 +124,8 @@ function WorkspaceShell() {
       const targetTenantId = tenantIdOverride || activeTenant.id;
       if (next === 'hub') {
         navigatePath('/', 'hub');
+      } else if (next === 'promo') {
+        navigatePath('/promo', 'promo');
       } else if (next === 'super_admin') {
         navigatePath('/licencias', 'super_admin');
       } else if (next === 'business_admin') {
@@ -151,6 +154,7 @@ function WorkspaceShell() {
           onOpenBooking={(tenantId) => handleNavigate('client', tenantId)}
           onOpenBusinessAdmin={(tenantId) => handleNavigate('business_admin', tenantId)}
           onOpenLicenses={() => handleNavigate('super_admin')}
+          onOpenPromo={() => handleNavigate('promo')}
         />
       )}
       {(mode === 'client' || mode === 'business_admin') && !hasActiveTenant && (
@@ -195,6 +199,9 @@ function WorkspaceShell() {
         <SuperAdminView
           onNavigate={(nextMode, tenantId) => handleNavigate(nextMode, tenantId)}
         />
+      )}
+      {mode === 'promo' && (
+        <PromoKitView onBackToHub={() => handleNavigate('hub')} />
       )}
       {mode === 'confirm' && (
         <ClientConfirmView

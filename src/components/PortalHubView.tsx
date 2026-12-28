@@ -15,11 +15,12 @@ interface Props {
   onOpenBooking: (tenantId: string) => void;
   onOpenBusinessAdmin: (tenantId: string) => void;
   onOpenLicenses: () => void;
+  onOpenPromo?: () => void;
 }
 
 type PreviewTab = 'cliente' | 'whatsapp' | 'dueno';
 
-export function PortalHubView({ onOpenBooking, onOpenBusinessAdmin, onOpenLicenses }: Props) {
+export function PortalHubView({ onOpenBooking, onOpenBusinessAdmin, onOpenLicenses, onOpenPromo }: Props) {
   const { data, notify } = useApp();
   const [previewTab, setPreviewTab] = useState<PreviewTab>('whatsapp');
 
@@ -790,6 +791,15 @@ export function PortalHubView({ onOpenBooking, onOpenBusinessAdmin, onOpenLicens
           <p>Turna · Reservas y mensajes de WhatsApp en un clic para barberías, estéticas y estudios de uñas.</p>
           <div className="flex flex-wrap items-center gap-4">
             <PWAInstallButton variant="subtle" />
+            {onOpenPromo && (
+              <button
+                type="button"
+                onClick={onOpenPromo}
+                className="hover:text-[#141619] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Material promocional
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenLicenses}

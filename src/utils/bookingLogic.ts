@@ -438,6 +438,7 @@ export const ACCENT_PRESETS = [
 export type ParsedRoute =
   | { view: 'hub' }
   | { view: 'super_admin' }
+  | { view: 'promo' }
   | { view: 'client'; tenantId: string }
   | { view: 'business_admin'; tenantId: string }
   | { view: 'confirm'; token: string; tenantId?: string };
@@ -467,6 +468,10 @@ export function parseAppRoute(
 
   if (segments[0] === 'confirmar' && segments[1]) {
     return { view: 'confirm', token: segments[1] };
+  }
+
+  if (segments[0] === 'promo' || segments[0] === 'kit-promocional' || vistaQuery === 'promo') {
+    return { view: 'promo' };
   }
 
   if (segments[0] === 'licencias' || vistaQuery === 'licencias') {
